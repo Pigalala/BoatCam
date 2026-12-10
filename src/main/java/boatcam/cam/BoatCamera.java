@@ -21,10 +21,8 @@ public class BoatCamera implements BoatCam {
     public boolean overrideCamera;
     private Vec3 prevBoatPos;
     private float previousYaw;
+    private Float lastViewYaw;
     private boolean lookingBehind;
-    private boolean yawInitialized;
-    private boolean wasLookingLeft;
-    private boolean wasLookingRight;
 
     public BoatCamera(LocalPlayer player, AbstractBoat boat) {
         this.player = player;
@@ -62,6 +60,7 @@ public class BoatCamera implements BoatCam {
         overrideCamera = BoatCamMod.instance().shouldOverrideCamera(boat);
 
         if (overrideCamera) {
+            updateYaw();
             updatePitch();
         }
 
@@ -70,11 +69,11 @@ public class BoatCamera implements BoatCam {
 
     @Override
     public void endTick() {
-        if (overrideCamera) {
-            updateYaw();
-        } else {
-            yawInitialized = false;
+        if (overrideCamera && lastViewYaw != null) {
+            player.yRotO = lastViewYaw;
         }
+
+        lastViewYaw = player.getYRot();
     }
 
     void updateYaw() {
@@ -83,14 +82,6 @@ public class BoatCamera implements BoatCam {
         boolean lookRight = keybinds.lookRight().isDown();
         float yaw = calculateYaw(lookLeft, lookRight);
         player.setYRot(yaw);
-
-        if (!yawInitialized || lookLeft != wasLookingLeft || lookRight != wasLookingRight) {
-            player.yRotO = yaw;
-        }
-
-        yawInitialized = true;
-        wasLookingLeft = lookLeft;
-        wasLookingRight = lookRight;
     }
 
     void updatePitch() {
